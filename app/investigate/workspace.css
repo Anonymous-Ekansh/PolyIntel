@@ -44,7 +44,7 @@
   gap: 5px;
   padding: 8px 12px;
   min-height: 38px;
-  border: 1px solid #d8dce7;
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: white;
   font-size: 13px;
@@ -91,7 +91,7 @@
   justify-content: space-between;
   padding: 11px 16px;
   margin-bottom: 16px;
-  border: 1px solid #b9dfdc;
+  border: 1px solid var(--line-teal);
   background: #f0f8f7;
   border-radius: 9px;
   font-size: 13px;
@@ -115,19 +115,19 @@
   min-width: 0;
 }
 .hit {
-  color: #815300;
+  color: var(--amber);
   font-weight: 600;
 }
 .hitChip {
-  background: #fdf3e1;
-  color: #815300;
+  background: var(--amber-soft);
+  color: var(--amber);
 }
 .subhead {
   margin-bottom: 8px;
   gap: 10px;
   flex-wrap: wrap;
 }
-.subhead h3 {
+.subhead h2 {
   font-size: 15px;
   font-weight: 600;
 }
@@ -243,7 +243,7 @@ summary {
   color: var(--ink);
 }
 .moment b.within {
-  color: #815300;
+  color: var(--amber);
 }
 .moment b.outside {
   color: var(--muted);
@@ -361,16 +361,10 @@ summary {
   .wsGrid {
     grid-template-columns: 100%;
   }
-  .wsSide {
-    order: -1;
-  }
 }
 @media (max-width: 800px) {
   .pairGrid {
     grid-template-columns: 100%;
-  }
-  .wsSide {
-    order: 0;
   }
   .wsControls {
     padding: 14px;

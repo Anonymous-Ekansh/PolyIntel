@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, MoveDownRight, MoveUpRight } from "lucide-react";
 import {
+  eventDay,
   feedOf,
   isYield,
   names,
@@ -16,14 +17,14 @@ import { date, delta, level, tone } from "./format";
 function path(
   points: Point[],
   s: Series,
-  x: (p: Point) => number,
+  x: (p: Point, i: number) => number,
   y: (p: Point) => number,
 ) {
   return points
     .map(
       (p, i) =>
         (i === 0 || prev(p.day, feedOf(s)) !== points[i - 1].day ? "M" : "L") +
-        x(p).toFixed(2) +
+        x(p, i).toFixed(2) +
         " " +
         y(p).toFixed(2),
     )
@@ -40,7 +41,7 @@ export function Spark({ line, s }: { line: Point[]; s: Series }) {
         d={path(
           line,
           s,
-          (p) => 1 + (90 * line.indexOf(p)) / Math.max(1, line.length - 1),
+          (_p, i) => 1 + (90 * i) / Math.max(1, line.length - 1),
           (p) => 24 - (22 * (p.value - min)) / span,
         )}
         fill="none"
@@ -121,7 +122,9 @@ export default function Chart({
   const linePath = path(points, s, x, y);
   const active = cursor === null ? undefined : points[cursor];
   const splits = Math.min(points.length - 1, width < 500 ? 3 : 6);
-  const marker = event && event.date >= first && event.date <= last ? xDay(event.date) : null;
+  const markerDay = event ? eventDay(event) : null;
+  const marker =
+    markerDay && markerDay >= first && markerDay <= last ? xDay(markerDay) : null;
   const highlight = move?.to;
   const decimals = Math.min(
     5,

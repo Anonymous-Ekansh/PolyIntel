@@ -1,4 +1,4 @@
-import { dayAt, clock, zone, shift,type Feed } from "./model";
+import { dayAt, clock, zone, type Feed } from "./model";
 
 // All release/sampling gates are daytime civil times. Refuse DST holes.
 export function instant(day: string, hhmm: string, tz = "America/New_York") {
@@ -15,8 +15,10 @@ export function instant(day: string, hhmm: string, tz = "America/New_York") {
   return t.toISOString();
 }
 export function sampleWindow(day: string, f: Feed) {
+  // Coin Metrics labels each daily PriceUSD at 00:00 UTC on that day. That is
+  // the observation instant; publication is held until the next UTC midnight.
   if(f==="crypto"){
-   const fix=shift(day,1)+"T00:00:00.000Z"
+   const fix=day+"T00:00:00.000Z"
    return {from:fix,to:fix,short:false}
   }
   if(f==="india")return {from:instant(day,"15:00",zone(f)),to:instant(day,"16:00",zone(f)),short:false}

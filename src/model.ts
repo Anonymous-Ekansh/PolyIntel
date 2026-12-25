@@ -50,6 +50,13 @@ export type News = {
     | "Policy news"
     | "Geopolitics";
 };
+// Release clocks use the publisher's market zone where the catalog knows it.
+export const eventZone = (e: News) =>
+  e.type === "India" ? "Asia/Kolkata" : e.type === "Crypto" ? "UTC" : "America/New_York";
+export const eventDay = (e: News) =>
+  e.time ? dayAt(new Date(e.time), eventZone(e)) : e.date;
+export const eventClock = (e: News) =>
+  e.time ? clock(new Date(e.time), eventZone(e)) : null;
 export type Row = [date: string, ...values: string[]];
 export type Batch = {
   key: string;

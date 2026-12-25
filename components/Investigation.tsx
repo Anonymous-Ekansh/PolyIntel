@@ -1,7 +1,7 @@
 "use client"
 import {useState} from "react"
 import {ArrowUpRight,ArrowRight,Clock3,Newspaper} from "lucide-react"
-import {dayAt,funds,fundURL,feedOf,names,series,zone,type News,type Series} from "../src/model"
+import {dayAt,funds,fundURL,feedOf,names,series,zone,eventDay,eventZone,type News,type Series} from "../src/model"
 import {evidence,compare,relationship,type Finding,type Pair} from "../src/forensics"
 import {clockAt,date,delta,level} from "./format"
 import type {Projection} from "../src/replay"
@@ -12,8 +12,6 @@ export function source(data:Projection,k:Series,d:string){
  return data.sources[f+"-"+d.slice(0,4)]??data.sources[f]
 }
 export const publisher=(k:Series)=> k in funds?funds[k as keyof typeof funds].name+" · MFapi":feedOf(k)==="crypto"?"Coin Metrics Community":feedOf(k)==="fx"?"ECB statistics":"US Treasury"
-const eventZone=(e:News)=>e.type==="India"?"Asia/Kolkata":e.type==="Crypto"?"UTC":"America/New_York"
-const eventDay=(e:News)=>e.time?dayAt(new Date(e.time),eventZone(e)):e.date
 type Jump=(s:Series,day:string,event?:News)=>string
 type Figures=ReturnType<typeof compare>
 function Scatter({result,s,b}: {result:Figures,s:Series,b:Series}){
@@ -41,7 +39,7 @@ function Scatter({result,s,b}: {result:Figures,s:Series,b:Series}){
 export function Comparison({s,b,choose,result,jump}: {s:Series,b:Series,choose:(s:Series)=>void,result:Figures,jump:Jump}){
  const {recent,previous,residual,current}=result
  return <>
- <div className="row subhead"><h3>Compare daily changes with</h3>
+ <div className="row subhead"><h2>Compare daily changes with</h2>
  <select value={b} aria-label="Comparison instrument" onChange={e=>choose(e.target.value as Series)}>
  {series.filter(k=>k!==s).map(k=><option key={k} value={k}>{names[k]}</option>)}
  </select></div>

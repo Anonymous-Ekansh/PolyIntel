@@ -4,7 +4,7 @@ Reproduce with `npm run evaluate`. The command reads the checked-in snapshot and
 
 Input publication `4cc37264cb46e6342dd2a56c243adeef9b95196c72ca15803bc5a2fb7fb47f39`.
 
-Each daily change is ranked by absolute size against the preceding 120 expected intervals of its own series. At least 100 valid changes are required. Ties count against detection. The default allows at most 2% as large, with floors of 5 bp for US yields, 0.50% for FX, 1% for Indian fund NAVs and 3% for crypto. Thresholds were specified before this evaluation in the [engineering plan](technical-design.md).
+Each daily change is ranked by absolute size against the preceding 120 expected intervals of its own series. At least 100 valid changes are required. Ties count against detection. The default allows at most 2% as large, with floors of 5 bp for US yields, 0.50% for FX, 1% for Indian fund NAVs and 3% for crypto. The method and floors are documented in the [README](../README.md).
 
 Series or period | Eligible | Warm-up | 1% flags | 2% flags | 5% flags | Default rate | Flag dates
 --- | ---: | ---: | ---: | ---: | ---: | ---: | ---:

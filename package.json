@@ -15,6 +15,8 @@
     "check:fx": "node --import tsx jobs/check-fx.ts",
     "watch:feeds": "node --import tsx jobs/sync.ts --watch",
     "test:browser": "node tests/browser.mjs",
+    "benchmark": "node --import tsx jobs/benchmark.ts",
+    "screenshots": "node jobs/screenshots.mjs",
     "format": "prettier --write app components src jobs tests",
     "evaluate": "node --import tsx jobs/evaluate.ts"
   },

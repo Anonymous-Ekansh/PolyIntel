@@ -29,6 +29,7 @@ async function sync() {
         }
         if (
           keys.length === 2 &&
+          keys[0].startsWith("nominal") &&
           fresh[0].rows.map((r) => r[0]).join() !==
             fresh[1].rows.map((r) => r[0]).join()
         )

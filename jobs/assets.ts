@@ -22,24 +22,36 @@ export function nav(body:string,s: keyof typeof funds,now:Date){
  }
  return map
 }
+// Each record is the 00:00 UTC PriceUSD observation on `time`. The row keeps
+// that UTC date; analysis.ts holds it until the following UTC midnight.
 export function coinPrices(body:string,now:Date){
  const parsed=z.object({next_page_url:z.null().optional(),data:z.array(z.object({asset:z.enum(["btc","eth"]),time:z.string().regex(/^\d{4}-\d\d-\d\dT00:00:00(\.0+)?Z$/),PriceUSD:z.string()}))}).parse(JSON.parse(body))
  const maps={btc:new Map<string,string>(),eth:new Map<string,string>()}
  for(const row of parsed.data){
    const day=row.time.slice(0,10)
-   if(day>=iso(now))continue // the fix for day D is at D+1 midnight UTC
+   // Do not ingest a fix from the current UTC day before its publication time.
+   if(day>=iso(now))continue
    insert(maps[row.asset],day,row.PriceUSD)
  }
  return [maps.btc,maps.eth]
 }
+// Funds can publish their latest NAV at different times. Keep every complete
+// aligned session up to the earliest trailing date and reject internal holes.
 export function align(f:"crypto"|"india",maps:Map<string,string>[],prior?:Batch):Row[]{
- const days=[...maps[0].keys()].sort()
- if(days.length<2 || days[0]!== (f==="crypto"?"2022-01-01":"2022-01-03") ||maps.some(m=>m.size!==days.length)) throw Error("Incomplete "+f+" coverage")
- if(prior?.rows.some(([day])=>!maps[0].has(day)))throw Error("Previously published observation missing")
- return days.map((day,i)=>{
-   if(i&&days[i-1]!==prev(day,f))throw Error("Unexpected session gap before "+day)
-   return [day,...maps.map(m=>{const n=m.get(day);if(!n)throw Error("Incomplete asset row");return n})]
+ const first=f==="crypto"?"2022-01-01":"2022-01-03"
+ const last=maps.map(m=>[...m.keys()].sort().at(-1)??"").sort()[0]
+ const union=[...new Set(maps.flatMap(m=>[...m.keys()].filter(day=>day<=last)))].sort()
+ const days=[...maps[0].keys()].filter(day=>day<=last).sort()
+ if(days.length<2||days[0]!==first||union.length!==days.length)throw Error("Incomplete "+f+" coverage")
+ const rows=days.map((day):Row=>{
+   const values=maps.map(m=>m.get(day))
+   if(values.some(v=>v===undefined))throw Error("Incomplete asset row on "+day)
+   return [day,...(values as string[])]
  })
+ for(let i=1;i<rows.length;i++)if(rows[i-1][0]!==prev(rows[i][0],f))throw Error("Unexpected session gap before "+rows[i][0])
+ const kept=new Set(days)
+ if(prior?.rows.some(([day])=>!kept.has(day)))throw Error("Previously published observation missing")
+ return rows
 }
 export async function assets(f:"india"|"crypto",prior?:Batch):Promise<Batch>{
  const bodies:string[]=[]

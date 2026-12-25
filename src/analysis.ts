@@ -56,7 +56,8 @@ export function prev(d: string, feed: Feed) {
 export function due(now: Date, f: Feed) {
   const tz = zone(f),
     today = dayAt(now, tz);
-  // A crypto row for day D is fixed at 00:00 UTC on D+1, so it is due one day back.
+  // A crypto row for day D is the 00:00 UTC observation on D. Hold it until
+  // 00:00 UTC on D+1, so it is due one day back.
   if (f === "crypto") return shift(today, -1);
   if (f === "india") return prev(clock(now, tz) < embargo(f) ? shift(today, -1) : today, f);
   return closed(today, f) || clock(now, tz) < embargo(f)
@@ -202,10 +203,6 @@ export function impact(book: Position[], moves: Moves, scale = 1) {
     return { ...p, delta: rate === null ? null : p.usd * rate * scale };
   });
   const total = entries.reduce((s, p) => s + p.usd, 0);
-  const covered = entries.reduce(
-    (s, p) => s + (p.delta === null ? 0 : p.usd),
-    0,
-  );
   const net =
     entries.length && entries.every((p) => p.delta !== null)
       ? entries.reduce((s, p) => s + p.delta!, 0)
@@ -214,5 +211,5 @@ export function impact(book: Position[], moves: Moves, scale = 1) {
     (s, p) => s + (p.factor === "Cash" || p.delta === null ? 0 : p.usd),
     0,
   );
-  return { entries, net, total, covered, exposed };
+  return { entries, net, total, exposed };
 }

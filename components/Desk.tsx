@@ -4,7 +4,6 @@ import {
   ArrowDownToLine,
   ArrowRight,
   ArrowUpRight,
-  BriefcaseBusiness,
   CalendarDays,
   ChevronDown,
   ChevronRight,
@@ -20,6 +19,7 @@ import {
 import {
   feedOf,
   attribution,isYield,funds,fundURL,
+  eventDay,
   fields,
   names,
   series,
@@ -204,20 +204,18 @@ function MoveTable({
   day,
   pick,
   s,
-  all = false,
 }: {
   market: Market;
   moves: Moves;
   day: string;
   pick: (s: Series) => void;
   s: Series;
-  all?: boolean;
 }) {
   return (
     <section className="panel tablePanel">
       <div className="row">
-        <h2>{all ? "Market observations" : "Market reaction"}</h2>
-        <small>{all ? "Daily references" : "Event window"}</small>
+        <h2>Market reaction</h2>
+        <small>Event window</small>
       </div>
       <div className="scroll">
         <table>
@@ -378,7 +376,6 @@ export default function Desk({ data }: { data: DeskData }) {
     (d, k) => (market[k].at(-1)?.day! > d ? market[k].at(-1)!.day : d),
     "2022-01-03",
   );
-  const [asof, setAsOf] = useState(latest);
   const event =
     events.find((e) => e.id === id) ??
     events.find((e) => e.id === initialEvent)!;
@@ -389,21 +386,22 @@ export default function Desk({ data }: { data: DeskData }) {
   const status = dataStatus(data, market, now);
   const source = (f: Feed, d: string,k?:Series) =>
     k&&k in funds?fundURL(funds[k as keyof typeof funds].id):snapshot.batches.find((b) => b.key===f||b.key === f + "-" + d.slice(0, 4))?.url ??
-    "https://www.mfapi.in/";
-  const browsing = tab === "Markets";
-  const day = browsing ? asof : event.date;
-  const daily = useMemo(
-    () =>
-      Object.fromEntries(
-        series.map((k) => {
-          const line = market[k];
-          const i = line.findIndex((p) => p.day === asof);
-          return [k, change(k, line[i - 1], line[i])];
-        }),
-      ) as Moves,
-    [asof, market],
-  );
-  const visible = browsing ? daily : moves;
+    {
+      nominal:"https://home.treasury.gov/resource-center/data-chart-center/interest-rates/Pages/TextView.aspx?data=yield",
+      real:"https://home.treasury.gov/resource-center/data-chart-center/interest-rates/Pages/TextView.aspx?data=realyield",
+      fx:"https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html",
+      india:"https://www.mfapi.in/",
+      crypto:"https://community-api.coinmetrics.io/",
+    }[f];
+  const day = event.date;
+  const investigate = (e: News) =>
+    "/investigate?" +
+    new URLSearchParams({
+      day: e.time ? eventDay(e) : shift(e.date, 1),
+      time: "23:59",
+      symbol: relevance(e, book).focus,
+      event: e.id,
+    }).toString();
   function save(next: Position[] | null) {
     try {
       if (next === null) localStorage.removeItem(storage);
@@ -467,8 +465,8 @@ if(symbol)setS(symbol)
     <Chart
       s={s}
       line={market[s]}
-      move={visible[s]}
-      event={browsing ? undefined : event}
+      move={moves[s]}
+      event={event}
       day={day}
       pick={setS}
       inspect={() => show("rows")}
@@ -494,7 +492,7 @@ if(symbol)setS(symbol)
   const similar = events
     .filter((e) => e.type === event.type && e.date < event.date)
     .slice(0, 4);
-  const focus = visible[s];
+  const focus = moves[s];
   const same = [...events].filter(
     (e) => e.id !== event.id && e.date === event.date,
   );
@@ -569,7 +567,7 @@ if(symbol)setS(symbol)
               <CircleHelp size={18} />
             </button>
 </Navigation>
-      <main className="wrap">
+      <main className="wrap" id="main">
         {note && <p role="alert">{note}</p>}
         {status.warning && (
           <button className="alert" onClick={() => show("data")}>
@@ -585,33 +583,6 @@ if(symbol)setS(symbol)
             example={!personal}
             market={market}
           />
-        ) : browsing ? (
-          <>
-            <div className="intro row">
-              <div>
-                <h1>Markets</h1>
-                <p>
-                  Daily reference levels and changes from the previous session.
-                </p>
-              </div>
-              <input
-                aria-label="Market date"
-                type="date"
-                min="2022-01-03"
-                max={latest}
-                value={asof}
-                onChange={(e) => {
-                  if (e.target.value && e.target.validity.valid)
-                    setAsOf(e.target.value);
-                }}
-              />
-            </div>
-            <div className="marketPage">
-<a href={`/investigate?day=${day}&symbol=${s}`}>Investigate this session <ArrowRight size={15}/></a>
-              {chart}
-              <MoveTable {...{ market, day, pick, s }} moves={daily} all />
-            </div>
-          </>
         ) : tab === "Portfolio" ? (
           <>
             <div className="intro row">
@@ -694,7 +665,7 @@ if(symbol)setS(symbol)
                     </>
                   )}
                 </div>
-                 <a className="investigateLink" href={`/investigate?day=${event.time?event.date:shift(event.date,1)}&time=23:59&event=${event.id}&symbol=${s}`}>Investigate event <ArrowRight size={14}/></a>
+                 <a className="investigateLink" href={investigate(event)}>Investigate event <ArrowRight size={14}/></a>
                 <h1>{event.title}</h1>
                 <p>
                   {event.summary}{" "}
@@ -720,15 +691,9 @@ if(symbol)setS(symbol)
               <div className="timing">
                 Publication time unverified. Event reactions and related
                 scenarios are unavailable.{" "}
-                <button
-                  className="link"
-                  onClick={() => {
-                    setAsOf(event.date);
-                    go("Markets");
-                  }}
-                >
-                  Inspect the day’s markets <ArrowRight size={14} />
-                </button>
+                <a className="link" href={investigate(event)}>
+                  Inspect nearby sessions in Forensics <ArrowRight size={14} />
+                </a>
               </div>
             )}
             <div className="grid">
@@ -893,8 +858,8 @@ if(symbol)setS(symbol)
               </p>
               <p>
                 Edit the example portfolio to model your own exposures. Open
-                Markets for daily reference prices by date, or Events to
-                investigate another release.
+                Forensics for a replay cursor by date, or Events to investigate
+                another release.
               </p>
               <Method />
             </div>

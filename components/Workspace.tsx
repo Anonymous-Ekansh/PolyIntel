@@ -282,7 +282,7 @@ export default function Workspace({
           <CircleHelp size={18} />
         </button>
       </Navigation>
-      <main className="wrap">
+      <main className="wrap" id="main">
         {warn && (
           <button className="alert" onClick={() => setModal("data")}>
             {health?.offline
@@ -695,9 +695,10 @@ export default function Workspace({
                 times are estimates in each market&apos;s local clock: US yields
                 around 15:20–15:40 ET, ECB references around 14:00–14:25
                 Frankfurt, Indian fund NAVs at 15:00–16:00 IST and held until
-                06:00 IST the next day, and crypto rows fixed at 00:00 UTC on the
-                following day. The cursor hides later rows and releases, but a
-                reconstruction can include revisions that were not public then.
+                06:00 IST the next day, and crypto rows at the 00:00 UTC
+                observation on their date, held until 00:00 UTC the next day.
+                The cursor hides later rows and releases, but a reconstruction
+                can include revisions that were not public then.
               </p>
               {missing.length > 0 && (
                 <p>
