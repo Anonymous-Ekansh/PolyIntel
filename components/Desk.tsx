@@ -1,13 +1,11 @@
 "use client";
-import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   ArrowDownToLine,
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
   BriefcaseBusiness,
   CalendarDays,
-  ChartNoAxesCombined,
   ChevronDown,
   ChevronRight,
   CircleHelp,
@@ -18,10 +16,10 @@ import {
   Layers3,
   PenLine,
   Search,
-  X,
 } from "lucide-react";
 import {
   feedOf,
+  attribution,isYield,funds,fundURL,
   fields,
   names,
   series,
@@ -50,14 +48,14 @@ import Chart, { Spark } from "./Chart";
 import { Editor, Method, Scenario } from "./Portfolio";
 import { date, delta, et, level, money, tone, label } from "./format";
 
-const tabs = ["Briefing", "Events", "Markets", "Portfolio"] as const;
-type Tab = (typeof tabs)[number];
-const icons = [BookOpen, CalendarDays, ChartNoAxesCombined, BriefcaseBusiness];
+import {Navigation,tabs,type Tab} from "./Navigation"
+import Modal from "./Modal"
 const storage = "polyintel.holdings.v1";
 const providers = {
   nominal: "US Treasury",
   real: "US Treasury · Real",
   fx: "European Central Bank",
+  india:"Indian equity funds · MFapi",crypto:"Coin Metrics Community · CC BY-NC 4.0",
 };
 const dialogs = {
   edit: "Edit portfolio",
@@ -69,6 +67,7 @@ const dialogs = {
 };
 type Dialog = keyof typeof dialogs;
 const sorted: Series[] = [
+  ...fields.india,...fields.crypto,
   "BC_10YEAR",
   "BC_2YEAR",
   "BC_5YEAR",
@@ -79,42 +78,6 @@ const sorted: Series[] = [
   "GBP",
   "JPY",
 ];
-
-function Modal({
-  title,
-  close,
-  children,
-}: {
-  title: string;
-  close: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const el = ref.current!;
-    el.showModal();
-    return () => el.close();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === ref.current) close();
-      }}
-    >
-      <div className="inner">
-        <div className="row modalHead">
-          <h2>{title}</h2>
-          <button className="icon" aria-label="Close" onClick={close}>
-            <X size={18} />
-          </button>
-        </div>
-        {children}
-      </div>
-    </dialog>
-  );
-}
 
 function EventList({
   events,
@@ -310,8 +273,7 @@ function MoveTable({
         </table>
       </div>
       <div className="tableNote">
-        Daily par yields from US Treasury and reference rates from ECB
-        statistics. Changes calculated by PolyIntel.
+        MFapi growth fund NAVs, Coin Metrics Community PriceUSD (CC BY-NC 4.0), US Treasury yields and ECB statistics. Changes calculated by PolyIntel.
       </div>
     </section>
   );
@@ -425,9 +387,9 @@ export default function Desk({ data }: { data: DeskData }) {
   const scenario = impact(book, moves, scale);
   const links = relevance(event, book);
   const status = dataStatus(data, market, now);
-  const source = (f: Feed, d: string) =>
-    snapshot.batches.find((b) => b.key === f + "-" + d.slice(0, 4))?.url ??
-    event.url;
+  const source = (f: Feed, d: string,k?:Series) =>
+    k&&k in funds?fundURL(funds[k as keyof typeof funds].id):snapshot.batches.find((b) => b.key===f||b.key === f + "-" + d.slice(0, 4))?.url ??
+    "https://www.mfapi.in/";
   const browsing = tab === "Markets";
   const day = browsing ? asof : event.date;
   const daily = useMemo(
@@ -474,6 +436,8 @@ export default function Desk({ data }: { data: DeskData }) {
         name = url.searchParams.get("view") as Tab;
       setTab(tabs.includes(name) ? name : "Briefing");
       setId(url.searchParams.get("event") || initialEvent);
+const symbol=series.find(k=>k===url.searchParams.get("symbol"))
+if(symbol)setS(symbol)
       setScale(1);
     };
     restore();
@@ -574,10 +538,11 @@ export default function Desk({ data }: { data: DeskData }) {
       observations: series.map((k) => ({
         instrument: names[k],
         field: k,
-        unit: feedOf(k) === "fx" ? "percent" : "bp",
+        unit: !isYield(k) ? "percent" : "bp",
+        attribution:attribution(k),
         move: moves[k],
         prior: rarity(k, market[k], moves[k]),
-        source: source(feedOf(k), moves[k]?.to.day ?? event.date),
+        source: source(feedOf(k), moves[k]?.to.day ?? event.date,k),
       })),
     };
     const link = document.createElement("a");
@@ -591,36 +556,7 @@ export default function Desk({ data }: { data: DeskData }) {
   }
   return (
     <>
-      <header>
-        <div className="bar wrap">
-          <button className="brand" onClick={() => go("Briefing")}>
-            <svg
-              width="30"
-              height="32"
-              viewBox="0 0 30 32"
-              fill="currentColor"
-              aria-hidden
-            >
-              <path d="M1 12 8 8v19l-7 4zM11 6l7-4v19l-7 4zM21 2h1a8 8 0 0 1 0 16h-1z" />
-            </svg>
-            PolyIntel
-          </button>
-          <nav aria-label="Primary">
-            {tabs.map((t, i) => {
-              const Icon = icons[i];
-              return (
-                <button
-                  key={t}
-                  aria-current={tab === t ? "page" : undefined}
-                  onClick={() => go(t)}
-                >
-                  <Icon size={16} />
-                  {t}
-                </button>
-              );
-            })}
-          </nav>
-          <div className="utility">
+      <Navigation tab={tab} go={go}>
             <button onClick={() => show("data")}>
               <i className={status.warning ? "stale" : ""} />
               {status.warning ? "Check data" : "Data sources"}
@@ -632,9 +568,7 @@ export default function Desk({ data }: { data: DeskData }) {
             >
               <CircleHelp size={18} />
             </button>
-          </div>
-        </div>
-      </header>
+</Navigation>
       <main className="wrap">
         {note && <p role="alert">{note}</p>}
         {status.warning && (
@@ -673,6 +607,7 @@ export default function Desk({ data }: { data: DeskData }) {
               />
             </div>
             <div className="marketPage">
+<a href={`/investigate?day=${day}&symbol=${s}`}>Investigate this session <ArrowRight size={15}/></a>
               {chart}
               <MoveTable {...{ market, day, pick, s }} moves={daily} all />
             </div>
@@ -759,6 +694,7 @@ export default function Desk({ data }: { data: DeskData }) {
                     </>
                   )}
                 </div>
+                 <a className="investigateLink" href={`/investigate?day=${event.time?event.date:shift(event.date,1)}&time=23:59&event=${event.id}&symbol=${s}`}>Investigate event <ArrowRight size={14}/></a>
                 <h1>{event.title}</h1>
                 <p>
                   {event.summary}{" "}
@@ -999,12 +935,10 @@ export default function Desk({ data }: { data: DeskData }) {
                 {names[s]} · {s}
               </h3>
               <p>
-                {feedOf(s) === "fx"
-                  ? "ECB reference rates · units per euro"
-                  : "US Treasury par yields · percent"}{" "}
+                {attribution(s)}{" "}
                 · Through {date(at, true)}.{" "}
                 <a
-                  href={source(feedOf(s), at)}
+                  href={source(feedOf(s), at,s)}
                   target="_blank"
                   rel="noreferrer"
                 >

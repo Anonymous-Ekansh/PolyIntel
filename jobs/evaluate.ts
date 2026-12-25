@@ -52,7 +52,7 @@ const report = [
   "",
   "Input publication `" + data.version + "`.",
   "",
-  "Each daily change is ranked by absolute size against the preceding 120 expected intervals of its own series. At least 100 valid changes are required. Ties count against detection. The default allows at most 2% as large, with a 5 bp yield floor or 0.50% FX floor. Thresholds were specified before this evaluation in the [engineering plan](technical-design.md).",
+  "Each daily change is ranked by absolute size against the preceding 120 expected intervals of its own series. At least 100 valid changes are required. Ties count against detection. The default allows at most 2% as large, with floors of 5 bp for US yields, 0.50% for FX, 1% for Indian fund NAVs and 3% for crypto. Thresholds were specified before this evaluation in the [engineering plan](technical-design.md).",
   "",
   "Series or period | Eligible | Warm-up | 1% flags | 2% flags | 5% flags | Default rate | Flag dates",
   "--- | ---: | ---: | ---: | ---: | ---: | ---: | ---:",

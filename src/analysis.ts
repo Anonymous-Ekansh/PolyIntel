@@ -3,6 +3,7 @@ import {
   fields,
   series,
   feedOf,
+  isYield,
   shift,
   clock,
   zone,
@@ -16,6 +17,12 @@ import {
 // Explicit weekday exceptions reconciled to the source archives. Unknown weekday
 // gaps beyond coverage remain missing rather than silently lengthening a return.
 const exceptions = {
+  india:[
+  "01-26 03-01 03-18 04-14 04-15 05-03 08-09 08-15 08-31 10-05 10-24 10-26 11-08",
+  "01-26 03-07 03-30 04-04 04-07 04-14 05-01 06-29 08-15 09-19 09-28 10-02 10-24 11-14 11-27 12-25",
+  "01-22 01-26 03-08 03-25 03-29 04-11 04-17 05-01 05-20 06-17 07-17 08-15 10-02 11-01 11-15 11-20 12-25",
+  "02-26 03-14 04-10 04-14 04-18 05-01 08-15 08-27 09-29 10-02 10-21 10-22 11-05 12-25",
+  "01-15 01-26 03-03 03-26 04-03 04-14 05-01 05-28 06-26 09-14 10-02 10-20 11-10 11-24 12-25"],
   us: [
     "01-17 02-21 04-15 05-30 06-20 07-04 09-05 10-10 11-11 11-24 12-26",
     "01-02 01-16 02-20 05-29 06-19 07-04 09-04 10-09 11-23 12-25",
@@ -32,9 +39,10 @@ const exceptions = {
   ],
 };
 export function closed(d: string, feed: Feed) {
+  if(feed==="crypto")return false
   return (
     new Date(d).getUTCDay() % 6 === 0 ||
-    !!exceptions[feed === "fx" ? "fx" : "us"][
+    !!exceptions[feed === "india"?"india":feed === "fx" ? "fx" : "us"][
       Number(d.slice(0, 4)) - 2022
     ]?.includes(d.slice(5))
   );
@@ -48,6 +56,9 @@ export function prev(d: string, feed: Feed) {
 export function due(now: Date, f: Feed) {
   const tz = zone(f),
     today = dayAt(now, tz);
+  // A crypto row for day D is fixed at 00:00 UTC on D+1, so it is due one day back.
+  if (f === "crypto") return shift(today, -1);
+  if (f === "india") return prev(clock(now, tz) < embargo(f) ? shift(today, -1) : today, f);
   return closed(today, f) || clock(now, tz) < embargo(f)
     ? prev(today, f)
     : today;
@@ -74,7 +85,7 @@ export type Move = { from: Point; to: Point; change: number };
 export function change(s: Series, from?: Point, to?: Point): Move | null {
   if (!from || !to || prev(to.day, feedOf(s)) !== from.day) return null;
   const delta =
-    feedOf(s) === "fx"
+    !isYield(s)
       ? (to.value / from.value - 1) * 100
       : (to.value - from.value) * 100;
   return { from, to, change: Number(delta.toFixed(10)) };
@@ -85,6 +96,7 @@ export function reaction(s: Series, line: Point[], event: News): Move | null {
     t = new Date(event.time),
     tz = zone(f);
   const d = dayAt(t, tz);
+  if(f==="crypto" && clock(t,tz)==="00:00")return null
   const window = sampleWindow(d, f);
   if (
     !closed(d, f) &&
@@ -118,7 +130,7 @@ export function rarity(s: Series, line: Point[], move: Move | null) {
   }
   return rank(s, move.change, count, n);
 }
-export const floor = (s: Series) => (feedOf(s) === "fx" ? 0.5 : 5);
+export const floor = (s: Series) => ({crypto:3,india:1,fx:0.5,nominal:5,real:5}[feedOf(s)]);
 export function rank(s: Series, value: number, count: number, n: number) {
   if (n < 100) return null;
   return {
@@ -129,6 +141,8 @@ export function rank(s: Series, value: number, count: number, n: number) {
 }
 
 export const factors = [
+  ...fields.india,
+  ...fields.crypto,
   ...fields.nominal,
   ...fields.real,
   "EUR",
@@ -183,7 +197,7 @@ export function impact(book: Position[], moves: Moves, scale = 1) {
           fx.to.value / cross.to.value / (fx.from.value / cross.from.value) - 1;
     } else {
       const move = moves[k];
-      if (move) rate = (-p.duration * move.change) / 10000;
+      if (move) rate = isYield(k)?(-p.duration * move.change) / 10000:move.change/100;
     }
     return { ...p, delta: rate === null ? null : p.usd * rate * scale };
   });

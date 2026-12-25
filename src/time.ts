@@ -1,4 +1,4 @@
-import { dayAt, clock, zone, type Feed } from "./model";
+import { dayAt, clock, zone, shift,type Feed } from "./model";
 
 // All release/sampling gates are daytime civil times. Refuse DST holes.
 export function instant(day: string, hhmm: string, tz = "America/New_York") {
@@ -15,6 +15,11 @@ export function instant(day: string, hhmm: string, tz = "America/New_York") {
   return t.toISOString();
 }
 export function sampleWindow(day: string, f: Feed) {
+  if(f==="crypto"){
+   const fix=shift(day,1)+"T00:00:00.000Z"
+   return {from:fix,to:fix,short:false}
+  }
+  if(f==="india")return {from:instant(day,"15:00",zone(f)),to:instant(day,"16:00",zone(f)),short:false}
   const short =
     f !== "fx" &&
     (/-12-(23|24|31)$|-07-0[13]$/.test(day) ||
@@ -28,5 +33,5 @@ export function sampleWindow(day: string, f: Feed) {
   };
 }
 export function embargo(f: Feed) {
-  return f === "fx" ? "16:45" : "18:30";
+  return f==="crypto"?"01:00":f==="india"?"06:00":f === "fx" ? "16:45" : "18:30";
 }

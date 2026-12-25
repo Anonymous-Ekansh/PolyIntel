@@ -136,6 +136,9 @@ export function analogues(rows: Finding[], focus: Finding) {
 export function relationship(a: Series, b: Series) {
   const f = feedOf(a),
     g = feedOf(b);
+  if(f===g&&f==="india")return "INR growth NAVs track different Indian equity baskets. Sector and broad-market holdings can overlap. Fees and tracking differences affect the funds."
+  if(f===g&&f==="crypto")return "BTC and ETH reference prices share a USD quote and a midnight UTC fix. Trading continues through weekends."
+  if(f!==g&&[f,g].some(x=>x==="india"||x==="crypto"))return "Different trading calendars and valuation times. Only matching start and end dates enter the sample. The returns can still span different hours and currencies."
   if (f === "fx" && g === "fx")
     return "Both quotes have the euro as their base. A move in the euro can affect both.";
   if (f === "fx" || g === "fx")

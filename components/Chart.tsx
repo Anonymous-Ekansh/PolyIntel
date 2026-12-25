@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, MoveDownRight, MoveUpRight } from "lucide-react";
 import {
   feedOf,
+  isYield,
   names,
   series,
   shift,
@@ -59,6 +60,8 @@ type Props = {
   day: string;
   pick: (s: Series) => void;
   inspect: () => void;
+  flags?: Set<string>
+  jump?:(day:string)=>void
 };
 export default function Chart({
   s,
@@ -68,6 +71,7 @@ export default function Chart({
   day,
   pick,
   inspect,
+  flags,jump,
 }: Props) {
   const [period, setPeriod] = useState(90);
   const [cursor, focus] = useState<number | null>(null);
@@ -81,7 +85,7 @@ export default function Chart({
     return () => observer.disconnect();
   }, []);
   useEffect(() => focus(null), [s, day, period]);
-  const end = event ? shift(day, Math.round(period * 0.22)) : day;
+  const end = event && !jump ? shift(day, Math.round(period * 0.22)) : day;
   const start = shift(end, -period);
   const points = line.filter((p) => p.day >= start && p.day <= end);
   const chosen = move?.to ?? points.filter((p) => p.day <= day).at(-1);
@@ -100,7 +104,7 @@ export default function Chart({
     { length: Math.max(0, Math.round((high - low) / step) + 1) },
     (_, i) => low + i * step,
   );
-  const left = feedOf(s) === "fx" ? 58 : 47;
+  const left = !isYield(s) ? 62 : 47;
   const right = width - 16,
     height = 234,
     bottom = height - 32,
@@ -117,7 +121,7 @@ export default function Chart({
   const linePath = path(points, s, x, y);
   const active = cursor === null ? undefined : points[cursor];
   const splits = Math.min(points.length - 1, width < 500 ? 3 : 6);
-  const marker = event && day >= first && day <= last ? xDay(day) : null;
+  const marker = event && event.date >= first && event.date <= last ? xDay(event.date) : null;
   const highlight = move?.to;
   const decimals = Math.min(
     5,
@@ -198,6 +202,7 @@ export default function Chart({
             viewBox={`0 0 ${width} ${height}`}
             tabIndex={0}
             onKeyDown={(e) => {
+              if(e.key==="Enter"&&active)jump?.(active.day)
               if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
                 e.preventDefault();
                 focus(
@@ -212,6 +217,11 @@ export default function Chart({
                 );
               }
               if (e.key === "Escape") focus(null);
+            }}
+            onClick={e=>{
+              if(!jump)return
+              const pos=e.clientX-e.currentTarget.getBoundingClientRect().left
+              jump(points.reduce((best,p)=>Math.abs(x(p)-pos)<Math.abs(x(best)-pos)?p:best).day)
             }}
             onPointerMove={(e) => {
               const pos =
@@ -240,8 +250,9 @@ export default function Chart({
                     strokeDasharray="3 3"
                   />
                   <text x={0} y={at + 4}>
-                    {v.toFixed(decimals)}
-                    {feedOf(s) !== "fx" ? "%" : ""}
+                    {feedOf(s)==="crypto"?"$":feedOf(s)==="india"?"₹":""}
+                    {v.toFixed(feedOf(s)==="crypto"&&step>=1?0:decimals)}
+                    {isYield(s) ? "%" : ""}
                   </text>
                 </g>
               );
@@ -263,7 +274,7 @@ export default function Chart({
             })}
             {linePath.split("M").length === 2 && (
               <path
-                fill="#544cde"
+                fill="#017d7b"
                 opacity=".045"
                 d={linePath + ` L${right} ${bottom} H${left} Z`}
               />
@@ -271,11 +282,12 @@ export default function Chart({
             <path
               d={linePath}
               fill="none"
-              stroke="#554ddd"
+              stroke="#007976"
               strokeWidth="2.35"
               strokeLinejoin="round"
               strokeLinecap="round"
             />
+            {flags&&points.filter(p=>flags.has(p.day)).map(p=><circle key={p.day} cx={x(p)} cy={y(p)} r={5} fill="#bd640e" stroke="white" strokeWidth={2}/>)}
             {marker !== null && (
               <g>
                 <line
@@ -283,7 +295,7 @@ export default function Chart({
                   x2={marker}
                   y1={26}
                   y2={bottom}
-                  stroke="#6f65db"
+                  stroke="#388f91"
                   strokeWidth="1.3"
                   strokeDasharray="4 4"
                 />
@@ -293,8 +305,8 @@ export default function Chart({
                   width="86"
                   height={24}
                   rx="5"
-                  fill="#eeedff"
-                  stroke="#dcd8ff"
+                  fill="#e3f4f2"
+                  stroke="#b9dfdc"
                 />
                 <text
                   className="flag"
@@ -312,14 +324,14 @@ export default function Chart({
                   cx={x(highlight)}
                   cy={y(highlight)}
                   r="10"
-                  fill="#554ddd"
+                  fill={flags?.has(highlight.day)?"#bd640e":"#007976"}
                   opacity=".14"
                 />
                 <circle
                   cx={x(highlight)}
                   cy={y(highlight)}
                   r="5"
-                  fill="#554ddd"
+                  fill={flags?.has(highlight.day)?"#bd640e":"#007976"}
                   stroke="white"
                   strokeWidth="2"
                 />
@@ -334,7 +346,7 @@ export default function Chart({
                   y2={bottom}
                   stroke="#6f7482"
                 />
-                <circle cx={x(active)} cy={y(active)} r="4" fill="#25274e" />
+                <circle cx={x(active)} cy={y(active)} r="4" fill="#123943" />
               </g>
             )}
           </svg>
@@ -347,12 +359,13 @@ export default function Chart({
           >
             {date(active.day, true)}
             <strong>{level(s, active.value)}</strong>
+            {jump&&<span>{flags?.has(active.day)?"Unusual · ":""}Open session</span>}
           </div>
         )}
       </div>
       <div className="chartFoot">
         <span>
-          {metric ? (
+          {metric?.flag&&<strong className="hit">Unusual · </strong>}{metric ? (
             <>
               <b>
                 {metric.count} of {metric.n}

@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync, renameSync } from "node:fs";
 import { iso, type Batch } from "../src/model";
 import { fetchBatch, wait, hash, catalog } from "./sources";
 import { curated } from "../src/catalog";
+import {assets} from "./assets"
 import { open, latest, publish, readSeed, seed } from "./store";
 
 const flags = new Set(process.argv.slice(2));
@@ -17,7 +18,7 @@ async function sync() {
       const fresh: Batch[] = [];
       try {
         for (const key of keys) {
-          const b = await fetchBatch(key, batches.get(key));
+          const b = key==="india"||key==="crypto"?await assets(key,batches.get(key)):await fetchBatch(key, batches.get(key));
           fresh.push(b);
           console.log(
             key,
@@ -71,7 +72,7 @@ async function sync() {
     async function announcements() {
       if (await update(["fed"])) await update(["press"]);
     }
-    await Promise.all([curves(), fx(), announcements()]);
+    await Promise.all([curves(), fx(), announcements(),update(["india"]),update(["crypto"])]);
     batches.set("editorial", {
       key: "editorial",
       url: "src/catalog.ts",

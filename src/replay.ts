@@ -1,5 +1,5 @@
 import { due, history, type Market } from "./analysis";
-import { clock, dayAt, feedOf, series, zone, type Feed } from "./model";
+import { clock, dayAt, feedOf, series, zone,fields, type Feed } from "./model";
 import { instant } from "./time";
 import { readDesk, type DeskData } from "./read";
 import { hash } from "../jobs/sources";
@@ -26,7 +26,7 @@ export function project(data: DeskData, at: Date, strict: boolean) {
     throw Error("Capture after cursor");
   const until = dayAt(at, eastern);
   const limits = Object.fromEntries(
-    (["nominal", "real", "fx"] as Feed[]).map((f) => [f, due(at, f)]),
+    (Object.keys(fields) as Feed[]).map((f) => [f, due(at, f)]),
   ) as Record<Feed, string>;
   const raw = history(snapshot);
   const market = Object.fromEntries(

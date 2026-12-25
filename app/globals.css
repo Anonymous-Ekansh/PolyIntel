@@ -1,12 +1,12 @@
 :root {
-  --bg: #f7f8fb;
-  --ink: #181e31;
-  --muted: #646d81;
+  --bg: #f6f8f9;
+  --ink: #15232d;
+  --muted: #5a6975;
   --rule: #e2e5ed;
-  --accent: #5145cd;
+  --accent: #006c70;
   --green: #08785f;
   --red: #bd404c;
-  --tint: #f0efff;
+  --tint: #e6f4f3;
   --pad: 25px;
 }
 * {
@@ -52,7 +52,7 @@ button:disabled {
   opacity: 0.45;
 }
 :focus-visible {
-  outline: 3px solid #9991ff;
+  outline: 3px solid #55abb3;
   outline-offset: 3px;
 }
 svg {
@@ -301,7 +301,7 @@ button.primary {
   white-space: nowrap;
 }
 .actions button:hover {
-  border-color: #bbb5ee;
+  border-color: #87bdbb;
 }
 button.primary,
 .actions .primary {
@@ -310,7 +310,7 @@ button.primary,
   border-color: var(--accent);
 }
 button.primary:hover {
-  background: #4238b7;
+  background: #005357;
 }
 .grid,
 .marketPage,
@@ -378,7 +378,7 @@ button.primary:hover {
   background: white;
   color: var(--accent);
   font-weight: 620;
-  box-shadow: 0 1px 3px #181e3126;
+  box-shadow: 0 1px 3px #15232d26;
 }
 .quote {
   font-size: 32px;
@@ -434,7 +434,7 @@ button.primary:hover {
   position: absolute;
   top: 34px;
   background: var(--ink);
-  color: #eef0fa;
+  color: #edf7f7;
   border-radius: 7px;
   padding: 8px 12px;
   font-size: 12px;
@@ -563,7 +563,7 @@ tr:has(button) {
 }
 tr.selected,
 tr:has(button):hover {
-  background: #f6f6ff;
+  background: #f0f8f7;
 }
 .selected td:first-child {
   box-shadow: inset 3px 0 var(--accent);
@@ -571,7 +571,7 @@ tr:has(button):hover {
 }
 .spark {
   width: 88px;
-  color: #8179df;
+  color: #218383;
 }
 .tableNote {
   padding: 16px var(--pad);

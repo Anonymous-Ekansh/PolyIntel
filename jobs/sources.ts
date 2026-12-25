@@ -27,13 +27,14 @@ const release = z.object({
     "Central banks",
     "Fiscal policy",
     "Geopolitics",
+    "India","Crypto",
     "Banking",
     "Policy news",
   ]),
   url: z.url({
     protocol: /^https$/,
     hostname:
-      /^(www\.)?(bls\.gov|federalreserve\.gov|gov\.uk|boj\.or\.jp|ecb\.europa\.eu|consilium\.europa\.eu)$/,
+      /^(www\.)?(bls\.gov|federalreserve\.gov|gov\.uk|boj\.or\.jp|ecb\.europa\.eu|consilium\.europa\.eu|pib\.gov\.in|sec\.gov|blockchain\.com|ethereum\.org|blog\.ethereum\.org)$/,
   }),
 });
 export function catalog(input: unknown, now: Date): News[] {

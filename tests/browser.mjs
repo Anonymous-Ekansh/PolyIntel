@@ -11,7 +11,7 @@ try {
     if (msg.type() === "error") errors.push(msg.text());
   });
   const response = await page.goto(
-    process.env.TEST_URL || "http://127.0.0.1:3000",
+    (process.env.TEST_URL || "http://127.0.0.1:3000")+"/?view=Briefing",
     { waitUntil: "networkidle" },
   );
   console.log(
@@ -55,7 +55,7 @@ try {
     (await (await file.createReadStream()).toArray()).join(""),
   );
   assert.equal(report.scenario.net, 240);
-  assert.equal(report.observations.length, 9);
+  assert.equal(report.observations.length, 14);
   assert.equal(report.researchChannels.linkedUSD, 10000);
   assert.match(report.yieldBreakdown, /−27 bp/);
   await button("Change event").click();
@@ -86,6 +86,32 @@ try {
     await page.getByRole("dialog").innerText(),
     /European Central Bank/,
   );
+  const base = process.env.TEST_URL || "http://127.0.0.1:3000";
+  await page.goto(base + "/", { waitUntil: "networkidle" });
+  assert.match(page.url(), /\/investigate/);
+  const ws = await page.goto(
+    base +
+      "/investigate?day=2022-11-10&time=23:59&symbol=BC_10YEAR&peer=TC_10YEAR",
+    { waitUntil: "networkidle" },
+  );
+  assert.equal(ws.status(), 200);
+  assert.match(await page.locator("h1").innerText(), /US 10Y Treasury/);
+  assert.match(await page.locator("main").innerText(), /0 of 120 prior moves/);
+  assert.match(await page.locator("main").innerText(), /Inside interval/);
+  await button("Later session").click();
+  await page.waitForURL(/day=2022-11-14/);
+  await page.getByLabel("Chart instrument").selectOption("BTC");
+  await page.waitForURL(/symbol=BTC/);
+  assert.match(await page.locator("h1").innerText(), /Bitcoin/);
+  for (const width of [820, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(120);
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    );
+  }
   console.log(errors);
   assert.deepEqual(errors, []);
   console.log("Browser checks passed");

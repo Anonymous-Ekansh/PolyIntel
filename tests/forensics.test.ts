@@ -2,8 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadDesk, readDesk } from "../src/read";
 import { cursor, project } from "../src/replay";
-import { history, rarity } from "../src/analysis";
-import { analogues, compare, evidence, scan, scanAll } from "../src/forensics";
+import { history, rarity, reactions } from "../src/analysis";
+import {
+  analogues,
+  compare,
+  evidence,
+  scan,
+  scanAll,
+  type Finding,
+} from "../src/forensics";
 import { initialEvent } from "../src/catalog";
 import { instant } from "../src/time";
 import { open, publish, latest, readSeed } from "../jobs/store";
@@ -86,6 +93,26 @@ test("replay gates release, FX references and yields separately", () => {
   );
   assert.equal(instant("2024-03-20", "14:00"), "2024-03-20T18:00:00.000Z");
   assert.throws(() => cursor("2022-13-31", "06:00"));
+});
+test("crypto fixes and Indian NAVs respect their own publication clocks", () => {
+  const at = (day: string, hour: string) => project(desk, cursor(day, hour), false);
+  // A crypto row for day D is fixed at 00:00 UTC on D+1.
+  assert.equal(at("2024-01-11", "18:59").market.BTC.at(-1)?.day, "2024-01-10");
+  assert.equal(at("2024-01-11", "19:00").market.BTC.at(-1)?.day, "2024-01-11");
+  // Indian fund NAVs are held until 06:00 IST after the session.
+  assert.equal(at("2024-01-10", "19:29").market.NIFTY50.at(-1)?.day, "2024-01-09");
+  assert.equal(at("2024-01-10", "19:30").market.NIFTY50.at(-1)?.day, "2024-01-10");
+  // A UTC event falls inside the daily crypto change that spans its time.
+  const halving = desk.events.find((e) => e.id === "btc-halving")!;
+  const move = reactions(market, halving).BTC!;
+  assert.equal(move.from.day, "2024-04-19");
+  assert.equal(move.to.day, "2024-04-20");
+  assert.equal(
+    evidence(move as Finding, desk.events).entries.find(
+      (x) => x.event.id === "btc-halving",
+    )?.timing,
+    "Inside interval",
+  );
 });
 test("future release and price canaries leave the entire serialized projection unchanged", () => {
   const cutoff = cursor("2022-11-10", "08:29");

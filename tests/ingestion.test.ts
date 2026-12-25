@@ -39,7 +39,7 @@ test("Treasury XML preserves negative yields, rejects holes and unsafe input", (
     assert.throws(() => market("real", 2022, data, now));
 });
 test("releases require stable identities and RSS clocks", () => {
-  assert.equal(catalog(curated, new Date("2025-01-01")).length, curated.length);
+  assert.equal(catalog(curated, new Date("2026-01-01")).length, curated.length);
   assert.throws(() => catalog([...curated, curated[0]], new Date()));
   assert.throws(() =>
     fed("<rss><channel><item><title>x</title></item></channel></rss>", now),

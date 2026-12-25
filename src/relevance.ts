@@ -10,7 +10,19 @@ export function relevance(event: News, positions: Position[]) {
   let question =
     "Compare the short end of the curve with longer maturities before drawing conclusions about funding costs.";
   let matches = (p: Position) => bond(p.factor);
-  if (event.type === "Inflation") {
+  if(event.type==="India"){
+    focus=event.id==="india-repo"?"BANK":"NIFTY50"
+    sector=focus==="BANK"?"Indian banks":"Indian listed companies"
+    channel="Indian equity funds"
+    question="Compare the Nifty Bank and Nifty 50 fund NAVs. The broad fund also holds banks, so these observations overlap."
+    matches=p=>["BANK","NIFTY50","NEXT50"].includes(p.factor)
+  }else if(event.type==="Crypto"){
+    focus=event.id.startsWith("btc")?"BTC":"ETH"
+    channel=focus==="BTC"?"Bitcoin":"Ethereum"
+    sector=focus==="BTC"?"Bitcoin infrastructure":"Ethereum infrastructure"
+    question="Compare the two USD reference changes. Network events can be anticipated and several developments can fall in a UTC day."
+    matches=p=>p.factor===focus
+  }else if (event.type === "Inflation") {
     focus = "BC_10YEAR";
     channel = "Nominal and real rates";
     sector = "Fixed income and rate-sensitive borrowers";
