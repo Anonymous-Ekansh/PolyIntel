@@ -103,3 +103,26 @@ test("immutable revisions, no-op checks, outages, rollback and correction back t
   );
   db.close();
 });
+
+import { press } from "../jobs/sources";
+import { readSeed } from "../jobs/store";
+test("Fed archive reconciles by URL across DST and midnight UTC", () => {
+  const batches = readSeed()!.batches;
+  const index = batches.find((b) => b.key === "press")!.events;
+  const feed = batches.find((b) => b.key === "fed")!.events;
+  assert(index.length >= 349);
+  for (const event of feed)
+    assert.equal(index.find((e) => e.url === event.url)?.time, event.time);
+  const row = {
+    d: "1/24/2024 7:00:00 PM",
+    l: "/newsevents/pressreleases/monetary20240124a.htm",
+    t: "BTFP",
+    pt: "Monetary Policy",
+  };
+  const [event] = press(JSON.stringify([row]), new Date());
+  assert.equal(event.date, "2024-01-24");
+  assert.equal(event.time, "2024-01-25T00:00:00.000Z");
+  assert.throws(() =>
+    press(JSON.stringify([{ ...row, d: "1/24/2024" }]), new Date()),
+  );
+});

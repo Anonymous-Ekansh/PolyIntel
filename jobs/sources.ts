@@ -12,6 +12,7 @@ import {
   type Batch,
 } from "../src/model";
 import { z } from "zod";
+import { instant } from "../src/time";
 
 const date = z.iso.date();
 const release = z.object({
@@ -45,7 +46,8 @@ export function catalog(input: unknown, now: Date): News[] {
       (e) =>
         e.date > iso(now) ||
         (e.time &&
-          (Date.parse(e.time) > +now || e.time.slice(0, 10) !== e.date)),
+          (Date.parse(e.time) > +now ||
+            dayAt(new Date(e.time), zone("nominal")) !== e.date)),
     )
   )
     throw Error("Invalid event time");
@@ -85,7 +87,7 @@ export function fed(body: string, now: Date): News[] {
       title,
       url,
       time: date.toISOString(),
-      date: iso(date),
+      date: dayAt(date, zone("nominal")),
       publisher: "Federal Reserve",
       type: statement ? "Central banks" : "Policy news",
       summary: statement
@@ -168,6 +170,61 @@ export function market(
 
 export const newsURL =
   "https://www.federalreserve.gov/feeds/press_monetary.xml";
+export const pressURL = "https://www.federalreserve.gov/json/ne-press.json";
+export function press(body: string, now: Date) {
+  const rows = z
+    .array(
+      z
+        .object({ d: z.string(), t: z.string(), l: z.string(), pt: z.string() })
+        .or(z.object({ updateDate: z.string() })),
+    )
+    .parse(JSON.parse(body.trim()));
+  const releases: News[] = [];
+  for (const row of rows) {
+    if (
+      !("d" in row) ||
+      !["Monetary Policy", "Banking and Consumer Regulatory Policy"].includes(
+        row.pt,
+      )
+    )
+      continue;
+    if (Number(row.d.split(" ")[0].split("/")[2]) < 2022) continue;
+    const m =
+      /^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d\d):00 (AM|PM)$/.exec(row.d);
+    if (!m) throw Error("Unrecognized press index clock");
+    const date = [m[3], m[1].padStart(2, "0"), m[2].padStart(2, "0")].join("-");
+    const path = /^\/newsevents\/pressreleases\/([a-z]+\d{8}[a-z])\.htm$/.exec(
+      row.l,
+    );
+    if (!path || !path[1].includes(date.replaceAll("-", "")))
+      throw Error("Release path/date mismatch");
+    const hour = (Number(m[4]) % 12) + (m[6] === "PM" ? 12 : 0);
+    const time = instant(date, String(hour).padStart(2, "0") + ":" + m[5]);
+    const title = row.t
+      .replace(/&#39;|&apos;/g, "'")
+      .replaceAll("&amp;", "&")
+      .replaceAll("&quot;", '"')
+      .trim();
+    releases.push({
+      id: path[1],
+      date,
+      time,
+      title,
+      url: "https://www.federalreserve.gov" + row.l,
+      publisher: "Federal Reserve",
+      type:
+        row.pt === "Monetary Policy"
+          ? title === "Federal Reserve issues FOMC statement"
+            ? "Central banks"
+            : "Policy news"
+          : "Banking",
+      summary:
+        row.pt +
+        " release from the Federal Reserve. See the official record for details.",
+    });
+  }
+  return catalog(releases, now);
+}
 export function endpoint(feed: Feed, year: number) {
   if (feed === "fx")
     return `https://data-api.ecb.europa.eu/service/data/EXR/D.USD+JPY+GBP.EUR.SP00.A?startPeriod=${year}-01-01&endPeriod=${year}-12-31&format=csvdata`;
@@ -222,9 +279,28 @@ export async function download(
 
 export async function fetchBatch(key: string, prior?: Batch): Promise<Batch> {
   const [feed, year] = key.split("-") as [Feed, string];
-  const url = key === "fed" ? newsURL : endpoint(feed, +year);
+  const url =
+    key === "fed"
+      ? newsURL
+      : key === "press"
+        ? pressURL
+        : endpoint(feed, +year);
   const body = await download(url);
   const now = new Date();
+  if (key === "press") {
+    const events = press(body, now);
+    const current = new Set(events.map((e) => e.url));
+    if (events.length < 300 || prior?.events.some((e) => !current.has(e.url)))
+      throw Error("Incomplete Fed press archive");
+    return {
+      key,
+      url,
+      seen: now.toISOString(),
+      hash: hash(body),
+      rows: [],
+      events,
+    };
+  }
   const rows = key === "fed" ? [] : market(feed, +year, body, now);
   const dates = new Set(rows.map((r) => r[0]));
   if (prior?.rows.some((r) => !dates.has(r[0])))

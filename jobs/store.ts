@@ -25,10 +25,12 @@ export function open(file = path) {
   return db;
 }
 
-export function latest(db: DatabaseSync): Snapshot | null {
+export function latest(db: DatabaseSync, before?: string): Snapshot | null {
   const check = db
-    .prepare("SELECT * FROM checks ORDER BY id DESC LIMIT 1")
-    .get();
+    .prepare(
+      "SELECT * FROM checks WHERE checked<=? ORDER BY checked DESC,id DESC LIMIT 1",
+    )
+    .get(before ?? "9999-12-31T23:59:59.999Z");
   if (!check) return null;
   const rows = db
     .prepare(

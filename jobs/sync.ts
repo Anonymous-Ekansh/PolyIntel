@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync, renameSync } from "node:fs";
 import { iso, type Batch } from "../src/model";
-import { fetchBatch, wait } from "./sources";
+import { fetchBatch, wait, hash, catalog } from "./sources";
+import { curated } from "../src/catalog";
 import { open, latest, publish, readSeed, seed } from "./store";
 
 const flags = new Set(process.argv.slice(2));
@@ -67,7 +68,18 @@ async function sync() {
           if (!(await update([key]))) break;
       }
     }
-    await Promise.all([curves(), fx(), update(["fed"])]);
+    async function announcements() {
+      if (await update(["fed"])) await update(["press"]);
+    }
+    await Promise.all([curves(), fx(), announcements()]);
+    batches.set("editorial", {
+      key: "editorial",
+      url: "src/catalog.ts",
+      seen: new Date().toISOString(),
+      hash: hash(JSON.stringify(curated)),
+      events: catalog(curated, new Date()),
+      rows: [],
+    });
     const result = publish(db, [...batches.values()], errors, prior?.checked);
     console.log(
       "Publication",

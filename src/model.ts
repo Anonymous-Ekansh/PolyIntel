@@ -54,13 +54,28 @@ export type Snapshot = {
 export const iso = (d: Date) => d.toISOString().slice(0, 10);
 export const shift = (date: string, days: number) =>
   iso(new Date(Date.parse(date) + days * 86400000));
+const formatters = new Map<string, Intl.DateTimeFormat>();
+function formatter(timeZone: string, mode: "date" | "clock") {
+  const key = timeZone + mode;
+  if (!formatters.has(key))
+    formatters.set(
+      key,
+      new Intl.DateTimeFormat(
+        "en-GB",
+        mode === "date"
+          ? {
+              timeZone,
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit",
+            }
+          : { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
+      ),
+    );
+  return formatters.get(key)!;
+}
 export function dayAt(d: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(d);
+  const parts = formatter(timeZone, "date").formatToParts(d);
   return ["year", "month", "day"]
     .map((key) => parts.find((p) => p.type === key)!.value)
     .join("-");
@@ -68,10 +83,5 @@ export function dayAt(d: Date, timeZone: string) {
 export const zone = (feed: Feed) =>
   feed === "fx" ? "Europe/Berlin" : "America/New_York";
 export function clock(d: Date, timeZone: string) {
-  return new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone,
-  }).format(d);
+  return formatter(timeZone, "clock").format(d);
 }

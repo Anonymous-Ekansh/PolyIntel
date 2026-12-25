@@ -1,3 +1,4 @@
+import { embargo, sampleWindow } from "./time";
 import {
   fields,
   series,
@@ -47,7 +48,7 @@ export function prev(d: string, feed: Feed) {
 export function due(now: Date, f: Feed) {
   const tz = zone(f),
     today = dayAt(now, tz);
-  return closed(today, f) || clock(now, tz) < (f === "fx" ? "16:45" : "18:30")
+  return closed(today, f) || clock(now, tz) < embargo(f)
     ? prev(today, f)
     : today;
 }
@@ -83,18 +84,16 @@ export function reaction(s: Series, line: Point[], event: News): Move | null {
   const f = feedOf(s),
     t = new Date(event.time),
     tz = zone(f);
-  const d = dayAt(t, tz),
-    hour = clock(t, tz);
-  const [left, right] = f === "fx" ? ["14:00", "14:25"] : ["15:20", "15:40"];
-  // Be conservative around possible shortened US sessions.
-  const shortened =
-    f !== "fx" &&
-    (/-12-(23|24|31)$|-07-0[13]$/.test(d) ||
-      (/-11-2\d$/.test(d) && t.getUTCDay() === 5));
-  if (!closed(d, f) && hour >= (shortened ? "11:00" : left) && hour <= right)
+  const d = dayAt(t, tz);
+  const window = sampleWindow(d, f);
+  if (
+    !closed(d, f) &&
+    +t >= Date.parse(window.from) &&
+    +t <= Date.parse(window.to)
+  )
     return null;
   const index = line.findIndex(
-    (p) => p.day > d || (p.day === d && hour < left),
+    (p) => p.day > d || (p.day === d && +t < Date.parse(window.from)),
   );
   return change(s, line[index - 1], line[index]);
 }
