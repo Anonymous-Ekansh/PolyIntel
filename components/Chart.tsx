@@ -84,7 +84,7 @@ export default function Chart({
   const end = event ? shift(day, Math.round(period * 0.22)) : day;
   const start = shift(end, -period);
   const points = line.filter((p) => p.day >= start && p.day <= end);
-  const chosen = move?.to ?? points.at(-1);
+  const chosen = move?.to ?? points.filter((p) => p.day <= day).at(-1);
   const metric = rarity(s, line, move);
   const values = points.map((p) => p.value);
   const min = Math.min(...values),
@@ -116,7 +116,7 @@ export default function Chart({
     bottom - ((p.value - low) / (high - low)) * (bottom - top);
   const linePath = path(points, s, x, y);
   const active = cursor === null ? undefined : points[cursor];
-  const splits = width < 500 ? 3 : 6;
+  const splits = Math.min(points.length - 1, width < 500 ? 3 : 6);
   const marker = event && day >= first && day <= last ? xDay(day) : null;
   const highlight = move?.to;
   const decimals = Math.min(

@@ -1066,3 +1066,79 @@ body:has(dialog[open]) {
     display: block;
   }
 }
+.eventRow {
+  grid-template-columns: 145px 1fr 130px 110px auto;
+}
+.estimate {
+  text-align: right;
+  font-weight: 620;
+}
+.priorEstimate {
+  display: block;
+  margin-top: 4px;
+}
+.filters label.toggle {
+  padding: 0;
+  flex: initial;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+}
+.toggle input {
+  accent-color: var(--accent);
+  flex: none;
+}
+@media (max-width: 970px) {
+  .eventRow {
+    grid-template-columns: 115px 1fr 92px auto;
+  }
+  .eventRow .chip {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .eventRow {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  .eventRow > span:first-child {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .eventRow > span:first-child small {
+    margin: 0;
+  }
+  .eventRow > svg {
+    display: none;
+  }
+  .estimate {
+    padding-left: 8px;
+  }
+}
+@media print {
+  .scenario,
+  .contributions {
+    max-height: none;
+    overflow: visible;
+  }
+  .scenario .scales {
+    display: block;
+  }
+  .scenario .scales button:not([aria-pressed="true"]) {
+    display: none;
+  }
+}
+.timing {
+  padding: 13px 17px;
+  margin-bottom: 20px;
+  background: #fffaed;
+  border: 1px solid #eddfbc;
+  border-radius: 9px;
+  font-size: 13px;
+  color: #785421;
+}
+.timing button {
+  margin-left: 6px;
+}

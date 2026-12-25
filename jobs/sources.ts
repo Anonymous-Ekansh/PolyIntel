@@ -25,13 +25,14 @@ const release = z.object({
     "Inflation",
     "Central banks",
     "Fiscal policy",
+    "Geopolitics",
     "Banking",
     "Policy news",
   ]),
   url: z.url({
     protocol: /^https$/,
     hostname:
-      /^(www\.)?(bls\.gov|federalreserve\.gov|gov\.uk|boj\.or\.jp|ecb\.europa\.eu)$/,
+      /^(www\.)?(bls\.gov|federalreserve\.gov|gov\.uk|boj\.or\.jp|ecb\.europa\.eu|consilium\.europa\.eu)$/,
   }),
 });
 export function catalog(input: unknown, now: Date): News[] {

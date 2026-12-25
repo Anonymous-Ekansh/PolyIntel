@@ -31,6 +31,7 @@ import {
   type Series,
 } from "../src/model";
 import { initialEvent } from "../src/catalog";
+import { relevance } from "../src/relevance";
 import type { DeskData } from "../src/read";
 import {
   change,
@@ -118,16 +119,46 @@ function Modal({
 function EventList({
   events,
   open,
+  book,
+  example,
+  market,
 }: {
   events: News[];
   open: (e: News) => void;
+  book: Position[];
+  example: boolean;
+  market: Market;
 }) {
+  const [linkedOnly, filterLinked] = useState(false);
+  const estimates = useMemo(
+    () =>
+      new Map(
+        events.map((e) => [
+          e.id,
+          {
+            ...relevance(e, book),
+            estimate: impact(book, reactions(market, e)).net,
+          },
+        ]),
+      ),
+    [events, market, book],
+  );
   const [q, query] = useState(""),
     [type, setType] = useState("All categories");
   const results = events.filter(
     (e) =>
       (type === "All categories" || e.type === type) &&
-      [e.title, e.summary, e.date, e.type, e.publisher, e.url]
+      (!linkedOnly || estimates.get(e.id)!.linkedUSD > 0) &&
+      [
+        e.title,
+        e.summary,
+        e.date,
+        e.type,
+        e.publisher,
+        e.url,
+        estimates.get(e.id)!.channel,
+        estimates.get(e.id)!.sector,
+      ]
         .join(" ")
         .toLowerCase()
         .includes(q.toLowerCase()),
@@ -137,8 +168,9 @@ function EventList({
       <div className="intro">
         <h1>Events</h1>
         <p>
-          Selected economic releases and policy announcements, including the
-          Federal Reserve news feed.
+          Hypothetical changes replay each event’s daily market moves on{" "}
+          {example ? "the example portfolio" : "your saved positions"}. Linked
+          exposures reflect research themes, not proven effects.
         </p>
       </div>
       <div className="panel">
@@ -152,6 +184,14 @@ function EventList({
               onChange={(e) => query(e.target.value)}
             />
           </label>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={linkedOnly}
+              onChange={(e) => filterLinked(e.target.checked)}
+            />{" "}
+            Linked exposures only
+          </label>
           <select
             aria-label="Event category"
             value={type}
@@ -164,20 +204,29 @@ function EventList({
             )}
           </select>
         </div>
-        {results.map((e) => (
-          <button className="eventRow" key={e.id} onClick={() => open(e)}>
-            <span>
-              {date(e.date, true)}
-              <small>{e.time ? et(e.time) : "Time unknown"}</small>
-            </span>
-            <span>
-              <b>{e.title}</b>
-              <small>{e.publisher}</small>
-            </span>
-            <span className="chip">{e.type}</span>
-            <ChevronRight size={16} />
-          </button>
-        ))}
+        {results.map((e) => {
+          const r = estimates.get(e.id)!;
+          return (
+            <button className="eventRow" key={e.id} onClick={() => open(e)}>
+              <span>
+                {date(e.date, true)}
+                <small>{e.time ? et(e.time) : "Time unknown"}</small>
+              </span>
+              <span>
+                <b>{e.title}</b>
+                <small>
+                  {e.publisher} · {r.channel} · {money(r.linkedUSD)} linked
+                </small>
+              </span>
+              <span className="chip">{e.type}</span>
+              <span className={"estimate " + tone(r.estimate ?? 0)}>
+                {r.estimate === null ? "—" : money(r.estimate, true)}
+                <small>Hypothetical</small>
+              </span>
+              <ChevronRight size={16} />
+            </button>
+          );
+        })}
         {!results.length && (
           <div className="empty">No matches in the current event catalog.</div>
         )}
@@ -374,6 +423,7 @@ export default function Desk({ data }: { data: DeskData }) {
   const moves = useMemo(() => reactions(market, event), [market, event]);
   const book = personal ?? sample;
   const scenario = impact(book, moves, scale);
+  const links = relevance(event, book);
   const status = dataStatus(data, market, now);
   const source = (f: Feed, d: string) =>
     snapshot.batches.find((b) => b.key === f + "-" + d.slice(0, 4))?.url ??
@@ -415,6 +465,7 @@ export default function Desk({ data }: { data: DeskData }) {
     window.scrollTo(0, 0);
   }
   function open(e: News) {
+    setS(relevance(e, book).focus);
     go("Briefing", e);
   }
   useEffect(() => {
@@ -467,6 +518,15 @@ export default function Desk({ data }: { data: DeskData }) {
       info={() => show("method")}
     />
   );
+  const nominal = moves.BC_10YEAR;
+  const real = moves.TC_10YEAR;
+  const split =
+    nominal &&
+    real &&
+    nominal.from.day === real.from.day &&
+    nominal.to.day === real.to.day
+      ? `The 10Y nominal move (${delta("BC_10YEAR", nominal.change)}) comprises ${delta("TC_10YEAR", real.change)} in real yields and ${delta("BC_10YEAR", nominal.change - real.change)} in the nominal–real spread. Risk premia can also affect this spread.`
+      : null;
   const similar = events
     .filter((e) => e.type === event.type && e.date < event.date)
     .slice(0, 4);
@@ -495,6 +555,12 @@ export default function Desk({ data }: { data: DeskData }) {
       method: "Daily bracketing v1 · Historical reconstruction",
       revision: data.revision,
       checked: snapshot.checked,
+      researchChannels: links,
+      yieldBreakdown: split,
+      earlierEvents: similar.map((e) => ({
+        event: e,
+        scenarioUSD: impact(book, reactions(market, e), scale).net,
+      })),
       scenario: {
         hypothetical: true,
         example: !personal,
@@ -578,7 +644,13 @@ export default function Desk({ data }: { data: DeskData }) {
           </button>
         )}
         {tab === "Events" ? (
-          <EventList events={events} open={open} />
+          <EventList
+            events={events}
+            open={open}
+            book={book}
+            example={!personal}
+            market={market}
+          />
         ) : browsing ? (
           <>
             <div className="intro row">
@@ -708,6 +780,21 @@ export default function Desk({ data }: { data: DeskData }) {
                 </button>
               </div>
             </div>
+            {!event.time && (
+              <div className="timing">
+                Publication time unverified. Event reactions and related
+                scenarios are unavailable.{" "}
+                <button
+                  className="link"
+                  onClick={() => {
+                    setAsOf(event.date);
+                    go("Markets");
+                  }}
+                >
+                  Inspect the day’s markets <ArrowRight size={14} />
+                </button>
+              </div>
+            )}
             <div className="grid">
               {chart}
               {scenarioPanel}
@@ -715,13 +802,15 @@ export default function Desk({ data }: { data: DeskData }) {
                 <MoveTable {...{ market, moves, day, pick, s }} />
                 {similar.length > 0 && (
                   <section className="panel">
-                    <h2>Previous {event.type.toLowerCase()} events</h2>
+                    <h2>Earlier releases · {event.type}</h2>
                     <p>
-                      Changes in {names[s]} around earlier releases in this
-                      catalog.
+                      Changes in {names[s]} and the hypothetical portfolio
+                      result using the selected scenario.
                     </p>
                     {similar.map((e) => {
-                      const m = reactions(market, e)[s];
+                      const priorMoves = reactions(market, e);
+                      const m = priorMoves[s];
+                      const result = impact(book, priorMoves, scale).net;
                       return (
                         <button
                           key={e.id}
@@ -729,7 +818,14 @@ export default function Desk({ data }: { data: DeskData }) {
                           onClick={() => open(e)}
                         >
                           <small>{date(e.date, true)}</small>
-                          <span>{e.title}</span>
+                          <span>
+                            {e.title}
+                            <small className="priorEstimate">
+                              {result === null
+                                ? "No scenario available"
+                                : money(result, true) + " portfolio"}
+                            </small>
+                          </span>
                           <b className={tone(m?.change ?? 0)}>
                             {m ? delta(s, m.change) : "—"}
                           </b>
@@ -745,6 +841,20 @@ export default function Desk({ data }: { data: DeskData }) {
                 <section className="panel">
                   <h2>Portfolio readout</h2>
                   <p>{brief}</p>
+                  <h3>{links.channel}</h3>
+                  <p>
+                    {money(links.linkedUSD)} linked
+                    {links.factors.length
+                      ? " · " + links.factors.map(label).join(", ")
+                      : ""}
+                    . The scenario also includes moves outside this theme.
+                  </p>
+                  <p>
+                    <b>Sector to investigate · {links.sector}</b>
+                    <br />
+                    {links.question}
+                  </p>
+                  {split && <p>{split}</p>}
                   <p>
                     These windows can include other developments. Daily data
                     cannot isolate the effect of this release.

@@ -12,6 +12,17 @@ const releases = [
 ];
 export const initialEvent = "cpi-2022-11-10";
 export const curated: News[] = [
+  {
+    id: "eu-sanctions",
+    date: "2022-06-03",
+    time: null,
+    title: "EU adopts sixth sanctions package on Russia",
+    summary:
+      "The Council announced a phased ban on imports of Russian oil, with exceptions for some pipeline supplies.",
+    url: "https://www.consilium.europa.eu/en/press/press-releases/2022/06/03/russia-s-aggression-against-ukraine-eu-adopts-sixth-package-of-sanctions/",
+    type: "Geopolitics",
+    publisher: "Council of the EU",
+  },
   ...releases.map(([date, time, month, value], i): News => ({
     id: "cpi-" + date,
     date,
@@ -27,7 +38,7 @@ export const curated: News[] = [
     title: "US inflation " + (i ? "eases to " : "reaches ") + value + "%",
     summary:
       date === "2022-11-10"
-        ? "October CPI rose 0.4% month over month, bringing annual inflation down from 8.2% to 7.7%."
+        ? "Seasonally adjusted CPI rose 0.4% in October. Annual inflation fell from 8.2% to 7.7%."
         : `US consumer prices rose ${value}% in the 12 months through ${month} 2022, before seasonal adjustment.`,
   })),
   {

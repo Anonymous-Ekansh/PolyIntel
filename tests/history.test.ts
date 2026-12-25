@@ -81,3 +81,14 @@ test("USD duration, foreign cash conversion and scenario scaling", () => {
       1e-7,
   );
 });
+
+import { relevance } from "../src/relevance";
+test("event channels are independent of price changes and preserve unlinked holdings", () => {
+  assert.equal(relevance(event, sample).linkedUSD, 65000);
+  const uk = curated.find((e) => e.id === "uk-growth")!;
+  assert.equal(relevance(uk, sample).linkedUSD, 0);
+  assert.equal(
+    relevance(uk, [{ usd: 400, factor: "GBP", duration: 0 }]).linkedUSD,
+    400,
+  );
+});

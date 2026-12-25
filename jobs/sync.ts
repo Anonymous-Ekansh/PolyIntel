@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, renameSync } from "node:fs";
 import { iso, type Batch } from "../src/model";
 import { fetchBatch, wait } from "./sources";
 import { open, latest, publish, readSeed, seed } from "./store";
@@ -39,7 +39,9 @@ async function sync() {
         const reason = err instanceof Error ? err.message : "Unknown error";
         console.warn(keys.join(", "), reason);
         for (const key of keys) errors[key] = reason;
+        if (/^HTTP (403|429|503)/.test(reason)) return false;
       }
+      return true;
     }
     const year = Number(iso(new Date()).slice(0, 4));
     async function curves() {
@@ -50,7 +52,7 @@ async function sync() {
           flags.has("--full") ||
           keys.some((k) => !batches.has(k) || errors[k])
         )
-          await update(keys);
+          if (!(await update(keys))) break;
       }
     }
     async function fx() {
@@ -62,7 +64,7 @@ async function sync() {
           !batches.has(key) ||
           errors[key]
         )
-          await update([key]);
+          if (!(await update([key]))) break;
       }
     }
     await Promise.all([curves(), fx(), update(["fed"])]);
@@ -74,7 +76,11 @@ async function sync() {
       result.batches.reduce((n, b) => n + b.rows.length, 0),
     );
     if (Object.keys(errors).length) return false;
-    if (flags.has("--seed")) writeFileSync(seed, JSON.stringify(result) + "\n");
+    if (flags.has("--seed")) {
+      const tmp = seed + "." + process.pid + ".tmp";
+      writeFileSync(tmp, JSON.stringify(result) + "\n");
+      renameSync(tmp, seed);
+    }
     return true;
   } finally {
     db.close();

@@ -29,7 +29,12 @@ export type News = {
   url: string;
   publisher: string;
   type:
-    "Inflation" | "Central banks" | "Fiscal policy" | "Banking" | "Policy news";
+    | "Inflation"
+    | "Central banks"
+    | "Fiscal policy"
+    | "Banking"
+    | "Policy news"
+    | "Geopolitics";
 };
 export type Row = [date: string, ...values: string[]];
 export type Batch = {
@@ -49,13 +54,17 @@ export type Snapshot = {
 export const iso = (d: Date) => d.toISOString().slice(0, 10);
 export const shift = (date: string, days: number) =>
   iso(new Date(Date.parse(date) + days * 86400000));
-export const dayAt = (d: Date, timeZone: string) =>
-  new Intl.DateTimeFormat("en-CA", {
+export function dayAt(d: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(d);
+  }).formatToParts(d);
+  return ["year", "month", "day"]
+    .map((key) => parts.find((p) => p.type === key)!.value)
+    .join("-");
+}
 export const zone = (feed: Feed) =>
   feed === "fx" ? "Europe/Berlin" : "America/New_York";
 export function clock(d: Date, timeZone: string) {

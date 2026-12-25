@@ -56,15 +56,21 @@ try {
   );
   assert.equal(report.scenario.net, 240);
   assert.equal(report.observations.length, 9);
+  assert.equal(report.researchChannels.linkedUSD, 10000);
+  assert.match(report.yieldBreakdown, /−27 bp/);
   await button("Change event").click();
   await page.getByRole("searchbox").fill("growth plan");
+  await page.getByRole("checkbox").check();
+  assert.equal(await page.locator(".eventRow").count(), 0);
+  await page.getByRole("checkbox").uncheck();
   await page.locator(".eventRow").click();
   assert.match(
     await page.locator(".scenario").innerText(),
     /Incomplete pricing/,
   );
   await page.setViewportSize({ width: 1280, height: 900 });
-  await button("Markets").click();
+  await button("Inspect the day’s markets").click();
+  assert.equal(await page.getByLabel("Market date").inputValue(), "2022-09-23");
   await page.getByLabel("Market date").fill("2022-11-10");
   await page.getByLabel("Chart instrument").selectOption("BC_2YEAR");
   await button("View data").click();
