@@ -2,7 +2,9 @@
   "name": "polyintel",
   "version": "1.0.0",
   "private": true,
-  "engines": { "node": ">=22.14.0" },
+  "engines": {
+    "node": ">=22.14.0"
+  },
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
@@ -11,7 +13,9 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "sync": "node --import tsx jobs/sync.ts",
     "check:fx": "node --import tsx jobs/check-fx.ts",
-    "watch:feeds": "node --import tsx jobs/sync.ts --watch"
+    "watch:feeds": "node --import tsx jobs/sync.ts --watch",
+    "test:browser": "node tests/browser.mjs",
+    "format": "prettier --write app components src jobs tests"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.5",
@@ -27,8 +31,9 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "playwright-core": "^1.56.0",
+    "prettier": "^3.10.3",
     "tsx": "^4.20.0",
-    "typescript": "~5.9.3",
-    "playwright-core": "^1.56.0"
+    "typescript": "~5.9.3"
   }
 }

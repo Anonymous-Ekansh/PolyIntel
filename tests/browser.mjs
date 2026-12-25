@@ -1,0 +1,88 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 1020 },
+  });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  const response = await page.goto(
+    process.env.TEST_URL || "http://127.0.0.1:3000",
+    { waitUntil: "networkidle" },
+  );
+  console.log(
+    response.status(),
+    (await page.locator("body").innerText()).slice(0, 600),
+  );
+  assert.equal(response.status(), 200);
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  page.setDefaultTimeout(4500);
+  await page.screenshot({ path: ".local/desktop.png" });
+  for (const width of [1024, 820, 768, 390, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(120);
+    if (width === 390)
+      await page.screenshot({ path: ".local/phone.png", fullPage: true });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    );
+  }
+  await button("Half move").click();
+  assert.match(await page.locator(".scenario .quote").innerText(), /900/);
+  await button("Reverse").click();
+  assert.match(await page.locator(".scenario .quote").innerText(), /−/);
+  await button("Edit").click();
+  await button("Clear positions").click();
+  await button("Add position").click();
+  await page.getByLabel("Exposure 1").selectOption("BC_10YEAR");
+  await page.getByLabel("Value 1").fill("10000");
+  await page.getByLabel("Modified duration 1").fill("8");
+  await button("Save portfolio").click();
+  await page.reload({ waitUntil: "networkidle" });
+  assert.match(await page.locator(".scenario .quote").innerText(), /240/);
+  await button("Export brief").click();
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    button("Download JSON").click(),
+  ]);
+  const report = JSON.parse(
+    (await (await file.createReadStream()).toArray()).join(""),
+  );
+  assert.equal(report.scenario.net, 240);
+  assert.equal(report.observations.length, 9);
+  await button("Change event").click();
+  await page.getByRole("searchbox").fill("growth plan");
+  await page.locator(".eventRow").click();
+  assert.match(
+    await page.locator(".scenario").innerText(),
+    /Incomplete pricing/,
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await button("Markets").click();
+  await page.getByLabel("Market date").fill("2022-11-10");
+  await page.getByLabel("Chart instrument").selectOption("BC_2YEAR");
+  await button("View data").click();
+  assert.match(await page.getByRole("dialog").innerText(), /4.34%/);
+  await page.keyboard.press("Escape");
+  await button("Portfolio").click();
+  assert.match(await page.locator("main").innerText(), /10,000/);
+  await button("Edit portfolio").click();
+  await button("Use example").click();
+  await button("Briefing").click();
+  await page.locator(".utility button").first().click();
+  assert.match(
+    await page.getByRole("dialog").innerText(),
+    /European Central Bank/,
+  );
+  console.log(errors);
+  assert.deepEqual(errors, []);
+  console.log("Browser checks passed");
+} finally {
+  await browser.close();
+}
