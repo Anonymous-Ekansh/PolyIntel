@@ -1,5 +1,7 @@
 # POLYINTEL | Polymarket Decision Intelligence Platform
 
+> **Project direction** · The [market forensics implementation plan](docs/implementation-plan.md) describes the proposed redesign, including [research and sample data](docs/research.md) and the [engineering design](docs/technical-design.md). Implementation has not started. The instructions below cover the existing Polymarket app.
+
 POLYINTEL is a professional-grade prediction market intelligence dashboard and terminal designed to analyze, score, and monitor live Polymarket contracts. The system features a deterministic multi-factor scoring engine (Smart Bet Advisor), real-time anomaly detection, cross-market correlation analysis, automatic news matching with sentiment tracking, and a simulated paper-trading portfolio with risk controls.
 
 The platform is designed to bypass geographic ISP/CORS blocks (such as those active in India) by utilizing server-side proxy routes and a robust node caching layer.
