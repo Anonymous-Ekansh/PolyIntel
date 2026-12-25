@@ -15,7 +15,8 @@
     "check:fx": "node --import tsx jobs/check-fx.ts",
     "watch:feeds": "node --import tsx jobs/sync.ts --watch",
     "test:browser": "node tests/browser.mjs",
-    "format": "prettier --write app components src jobs tests"
+    "format": "prettier --write app components src jobs tests",
+    "evaluate": "node --import tsx jobs/evaluate.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.5",

@@ -116,13 +116,15 @@ export function rarity(s: Series, line: Point[], move: Move | null) {
     n++;
     if (Math.abs(earlier.change) >= Math.abs(move.change)) count++;
   }
+  return rank(s, move.change, count, n);
+}
+export const floor = (s: Series) => (feedOf(s) === "fx" ? 0.5 : 5);
+export function rank(s: Series, value: number, count: number, n: number) {
   if (n < 100) return null;
   return {
     n,
     count,
-    flag:
-      count / n <= 0.02 &&
-      Math.abs(move.change) >= (feedOf(s) === "fx" ? 0.5 : 5),
+    flag: count / n <= 0.02 && Math.abs(value) >= floor(s),
   };
 }
 
